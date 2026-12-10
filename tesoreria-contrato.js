@@ -57,6 +57,7 @@ function financeChosen(){
  <h1>ARLAM Groups Awards · Premium</h1>
  <p><b>$209,99 por alumno · 6 cuotas</b></p>
  <p>Misa, acto de grado, último timbre y revelación de franela. Teatro Juárez no incluido.</p>
+ ${financePaymentDetails()}
  <h2>Calendario de cuotas</h2>
  <ul>${contractQuotas.map(([name,date,amount])=>`<li>${name} · <time datetime="${date}">${financeDate(date)}</time> · ${money(amount)}</li>`).join('')}</ul>
  <section id="public-payments" aria-labelledby="public-payments-heading">
