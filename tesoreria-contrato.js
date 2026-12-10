@@ -58,7 +58,15 @@ function financeChosen(){
  <p><b>$209,99 por alumno · 6 cuotas</b></p>
  <p>Misa, acto de grado, último timbre y revelación de franela. Teatro Juárez no incluido.</p>
  <h2>Calendario de cuotas</h2>
- <ul>${contractQuotas.map(([name,date,amount])=>`<li>${name} · <time datetime="${date}">${financeDate(date)}</time> · ${money(amount)}</li>`).join('')}</ul>`;
+ <ul>${contractQuotas.map(([name,date,amount])=>`<li>${name} · <time datetime="${date}">${financeDate(date)}</time> · ${money(amount)}</li>`).join('')}</ul>
+ <section id="public-payments" aria-labelledby="public-payments-heading">
+ <h2 id="public-payments-heading">Abonos por alumno</h2>
+ <p>Montos en USD. El saldo se calcula con los abonos confirmados por tesorería.</p>
+ <p role="status"></p>
+ <div class="finance-table"><table hidden>
+ <thead><tr><th scope="col">Alumno</th><th scope="col">Pagado</th><th scope="col">Saldo pendiente</th></tr></thead>
+ <tbody></tbody></table></div>
+ </section>`;
 }
 financeChosen();
 document.addEventListener('DOMContentLoaded',financeChosen);
@@ -67,14 +75,41 @@ for(const node of Array.from($('#tesoreria').children)){if(node!==financePanel)n
 financeRender();
 
 
+let publicPaymentsLoading=false;
+async function loadPublicPayments(){
+ const panel=$('#public-payments');
+ if(!panel||publicPaymentsLoading)return;
+ publicPaymentsLoading=true;
+ const notice=panel.querySelector('[role="status"]');
+ const table=panel.querySelector('table');
+ const body=table.tBodies[0];
+ notice.textContent='Consultando abonos confirmados…';
+ try{
+  const rows=dataOf(await client.from('mision_public_payment_summary')
+   .select('family_label,paid,due').order('family_label'));
+  body.innerHTML=rows.map(row=>`<tr><th scope="row">${esc(row.family_label)}</th><td>${money(row.paid)}</td><td>${money(row.due)}</td></tr>`).join('');
+  table.hidden=!rows.length;
+  notice.textContent=rows.length?'':'Aún no hay registros para mostrar.';
+ }catch{
+  notice.textContent='No se pudo actualizar la lista. Vuelve a abrir Paquete y cuotas para reintentar.';
+ }finally{
+  publicPaymentsLoading=false;
+ }
+}
+
 const showMemberView=show;
 show=function(view){
- if(member||view!=='propuestas')return showMemberView(view);
+ if(member||view!=='propuestas'){
+  showMemberView(view);
+  if(view==='propuestas'&&activeView===view)loadPublicPayments();
+  return;
+ }
  activeView=view;
  document.querySelectorAll('.view').forEach(section=>section.hidden=section.id!==view);
  document.querySelectorAll('nav button').forEach(button=>button.classList.toggle('active',button.dataset.view===view));
  $('#section-select').value=view;
  window.scrollTo(0,0);
+ loadPublicPayments();
 };
 
 const syncMemberNavigation=syncCoordinatorNavigation;
