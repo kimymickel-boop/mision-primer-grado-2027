@@ -263,9 +263,25 @@ async function build(options){
  });
  const album=page('Nuestra galaxia de recuerdos',true);text(album,'04 / LO QUE VIVIMOS JUNTOS',44,80,10,bold,'gold');fitted(album,'Nuestra galaxia\nde recuerdos',44,131,475,130,35,bold,'white');paragraph(album,'Cada fotografía es una pequeña cápsula del tiempo. Aquí reunimos los instantes que queremos volver a visitar.',44,295,455,13,'white');
  if(photos.length){round(album,44,410,507,290,22,'white');fitImage(album,photos[0].img,56,422,483,266);}else{planet(album,300,548,90);star(album,120,500,18);star(album,481,620,15);paragraph(album,'Las fotos compartidas aparecerán aquí cuando descargues el anuario.',70,707,450,12,'white');}
- for(let start=0;start<photos.length;start+=3){const group=photos.slice(start,start+3),p=page('Instantes para siempre');text(p,'INSTANTES PARA SIEMPRE',44,84,10,bold,'violet');text(p,'Así se ve nuestra aventura',44,111,24,bold);
- const boxes=group.length===1?[[44,179,507,515]]:group.length===2?[[44,179,507,255],[44,460,507,255]]:[[44,179,507,255],[44,460,245,255],[306,460,245,255]];
- group.forEach((ph,j)=>{const [x,t,w,h]=boxes[j];round(p,x,t,w,h,18,['lavender','cyan','pink'][j]);fitImage(p,ph.img,x+10,t+10,w-20,h-115);fitted(p,safe(ph.event)||'Un recuerdo juntos',x+13,t+h-99,w-26,35,11,bold,'violet');if(safe(ph.caption))fitted(p,safe(ph.caption),x+13,t+h-59,w-26,50,9,regular,'muted');});
+ for(let start=0;start<photos.length;start+=2){
+   const group=photos.slice(start,start+2),p=page('Instantes para siempre');
+   text(p,'INSTANTES PARA SIEMPRE',44,84,10,bold,'violet');
+   text(p,'Así se ve nuestra aventura',44,111,24,bold);
+   const boxes=group.length===1?[[38,161,519,607]]:[[38,158,519,298],[38,475,519,298]];
+   group.forEach((photo,index)=>{
+     const [x,top,w,h]=boxes[index];
+     const event=safe(photo.event)||'Un recuerdo juntos';
+     const caption=safe(photo.caption);
+     const labelHeight=caption?57:25;
+     const scale=Math.min(w/photo.img.width,(h-labelHeight)/photo.img.height);
+     const photoWidth=photo.img.width*scale,photoHeight=photo.img.height*scale;
+     const photoX=x+(w-photoWidth)/2,photoTop=top+(h-labelHeight-photoHeight)/2;
+     fitImage(p,photo.img,photoX,photoTop,photoWidth,photoHeight);
+     const labelWidth=Math.max(180,photoWidth),labelX=x+(w-labelWidth)/2;
+     const labelTop=photoTop+photoHeight+7;
+     fitted(p,event,labelX,labelTop,labelWidth,16,11,bold,'violet');
+     if(caption)fitted(p,caption,labelX,labelTop+17,labelWidth,30,9,regular,'muted');
+   });
  }
 
  const videoPage=page('Recuerdos en video');
