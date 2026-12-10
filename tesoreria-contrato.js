@@ -50,7 +50,47 @@ financePanel.addEventListener('click',async event=>{const b=event.target.closest
 $('#finance-pdf').onclick=async()=>{if(!financeCanRead())return;const b=$('#finance-pdf'),ticket=epoch;b.disabled=true;busyCount++;try{const fresh=dataOf(await client.from('mision_payments').select('*').order('date').order('created_at'));if(ticket!==epoch||!financeCanRead())return;const result=await buildFinancePdf(financeChildren(),fresh);if(ticket!==epoch||!financeCanRead())return;const url=URL.createObjectURL(new Blob([result],{type:'application/pdf'})),a=document.createElement('a');a.href=url;a.download='Mision-2027-Control-de-abonos.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);$('#finance-notice').textContent='PDF generado con los registros actualizados. Puedes descargarlo e imprimirlo.';}catch(e){$('#finance-notice').textContent='No se pudo generar el PDF. Revisa la conexión y vuelve a intentar.';}finally{b.disabled=false;busyCount--;}};
 async function buildFinancePdf(children,rows){const {PDFDocument,StandardFonts,rgb}=window.PDFLib,doc=await PDFDocument.create(),font=await doc.embedFont(StandardFonts.Helvetica),bold=await doc.embedFont(StandardFonts.HelveticaBold);let page,y;const clean=s=>String(s??'').normalize('NFC').replace(/[^\x20-\x7e\xa0-\xff]/g,'?');function newPage(){page=doc.addPage([595.28,841.89]);y=791;page.drawText('MISIÓN PRIMER GRADO 2027',{x:38,y,size:16,font:bold,color:rgb(.24,.12,.43)});y-=23;line('Control interno de abonos · ARLAM Premium · $209,99 por alumno',10);line('Emitido: '+new Intl.DateTimeFormat('es-VE',{dateStyle:'short',timeStyle:'short',timeZone:'America/Caracas'}).format(new Date()),9);y-=12;}function line(text,size=10,strong=false){const words=clean(text).split(/\s+/);let current='';for(const word of words){if((strong?bold:font).widthOfTextAtSize(current+' '+word,size)>510&&current){draw(current);current=word;}else current+=(current?' ':'')+word;}if(current)draw(current);function draw(t){if(y<60)newPage();page.drawText(t,{x:38,y,size,font:strong?bold:font});y-=size+6;}}newPage();line('RESUMEN DEL GRUPO',12,true);let totalPaid=0;for(const a of children){const paid=rows.filter(p=>p.family===a.id&&p.state==='approved').reduce((n,p)=>n+financeCents(p.amount),0);totalPaid+=paid;if(y<125)newPage();y-=8;line(a.child+' / '+a.name,11,true);line('Abonado: '+money(paid/100)+'     Pendiente: '+money(Math.max(0,20999-paid)/100));page.drawLine({start:{x:38,y:y+1},end:{x:551,y:y+1},thickness:.6,color:rgb(.82,.8,.86)});y-=12;}line('TOTAL ABONADO CONFIRMADO: '+money(totalPaid/100),11,true);line('Incluye solo abonos validados. Los pendientes y rechazados se detallan sin sumarlos al total.');y-=10;line('CALENDARIO DE CUOTAS',11,true);for(const q of contractQuotas)line(q[0]+'     '+financeDate(q[1])+'     '+money(q[2]),10);for(const a of children){newPage();line(a.child+' · Representante: '+a.name,13,true);const own=rows.filter(p=>p.family===a.id);if(!own.length)line('Sin abonos registrados.');for(const p of own){line(financeDate(p.date)+' | '+money(p.amount)+' | '+({approved:'CONFIRMADO',pending:'EN REVISIÓN',rejected:'NO VALIDADO'}[p.state]),11,true);line('Banco de origen: '+(p.bank||'Sin registrar'));line('Referencia / recibo: '+p.reference+' · Método: '+p.method);if(p.currency==='VES')line('Original: '+p.original_amount+' Bs · Tasa BCV registrada: '+p.exchange_rate+' Bs/USD');line('Cuota de referencia: '+(p.quota_number||'Sin indicar')+' · Comprobante: '+(p.receipt_path?'Adjunto en el sistema':'Sin adjunto'));line('Casa de grado: '+(p.supplier_confirmed?'Confirmado · '+(p.supplier_reference||''):'Sin confirmación registrada'));line('Registro interno: '+p.id,8);page.drawLine({start:{x:38,y:y+1},end:{x:551,y:y+1},thickness:.6,color:rgb(.82,.8,.86)});y-=20;}const paid=own.filter(p=>p.state==='approved').reduce((n,p)=>n+financeCents(p.amount),0);line('Total confirmado: '+money(paid/100)+' · Saldo: '+money(Math.max(0,20999-paid)/100),11,true);}doc.getPages().forEach((p,i)=>p.drawText('Respaldo interno · Página '+(i+1)+' de '+doc.getPageCount(),{x:38,y:28,size:8,font}));doc.setTitle('Misión 2027 · Control de abonos');return doc.save();}
 // Sustituye la comparación pública anterior por la decisión ya contratada.
-function financeChosen(){const chosen=$('#public-vote-2027');if(chosen){chosen.innerHTML='<div class="eyebrow">Paquete contratado</div><h1>ARLAM Groups Awards · Premium</h1><p><b>$209,99 por alumno · 6 cuotas</b></p><p>Misa, acto de grado, último timbre y revelación de franela. Teatro Juárez no incluido.</p><p>La selección ya finalizó y el contrato está firmado. Consulta las fechas y tus abonos en Tesorería y Mi familia.</p>';}}financeChosen();document.addEventListener('DOMContentLoaded',financeChosen);
+function financeChosen(){
+ const chosen=$('#public-vote-2027');
+ if(!chosen)return;
+ chosen.innerHTML=`<div class="eyebrow">Paquete contratado</div>
+ <h1>ARLAM Groups Awards · Premium</h1>
+ <p><b>$209,99 por alumno · 6 cuotas</b></p>
+ <p>Misa, acto de grado, último timbre y revelación de franela. Teatro Juárez no incluido.</p>
+ <h2>Calendario de cuotas</h2>
+ <ul>${contractQuotas.map(([name,date,amount])=>`<li>${name} · <time datetime="${date}">${financeDate(date)}</time> · ${money(amount)}</li>`).join('')}</ul>`;
+}
+financeChosen();
+document.addEventListener('DOMContentLoaded',financeChosen);
 // Mantiene los totales anteriores, sin mostrar estimaciones de propuestas como contrato.
 for(const node of Array.from($('#tesoreria').children)){if(node!==financePanel)node.hidden=true;}
 financeRender();
+
+
+const showMemberView=show;
+show=function(view){
+ if(member||view!=='propuestas')return showMemberView(view);
+ activeView=view;
+ document.querySelectorAll('.view').forEach(section=>section.hidden=section.id!==view);
+ document.querySelectorAll('nav button').forEach(button=>button.classList.toggle('active',button.dataset.view===view));
+ $('#section-select').value=view;
+ window.scrollTo(0,0);
+};
+
+const syncMemberNavigation=syncCoordinatorNavigation;
+syncCoordinatorNavigation=function(){
+ syncMemberNavigation();
+ for(const item of document.querySelectorAll('nav [data-view], #section-select option, #inicio [data-view]')){
+  const view=item.dataset.view||item.value;
+  if(!['familia','tesoreria','anuario','admin','usuarios'].includes(view))continue;
+  if(!member)item.hidden=true;
+  else if(item.closest('#inicio'))item.hidden=['admin','usuarios'].includes(view)&&!isAdmin()||view==='familia'&&isTeacher();
+ }
+ $('#current-role').hidden=!member;
+ $('#session-notice').hidden=!member;
+ $('#access').textContent='Acceso privado';
+};
+$('nav [data-view="propuestas"] span:last-child').textContent='Paquete y cuotas';
+$('#section-select option[value="propuestas"]').textContent='Paquete y cuotas';
+$('#inicio [data-view="propuestas"]').textContent='Ver paquete y cuotas';
+syncCoordinatorNavigation();
